@@ -14,7 +14,7 @@ output "log_group_name" {
 }
 
 output "role_arn" {
-  value       = data.aws_iam_role.lab_role.arn
-  description = "Lambda execution role ARN (LabRole)"
+  value       = aws_iam_role.lambda_role.arn
+  description = "Lambda execution role ARN"
 }
 

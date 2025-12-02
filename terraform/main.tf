@@ -36,9 +36,22 @@ module "lambda" {
   log_retention_days = var.log_retention_days
 }
 
-# Reuse an existing IAM role for ECS tasks
-data "aws_iam_role" "lab_role" {
-  name = "LabRole"
+# IAM role for ECS tasks (LocalStack)
+resource "aws_iam_role" "ecs_task_role" {
+  name = "${var.service_name}-ecs-task-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          Service = "ecs-tasks.amazonaws.com"
+        }
+        Action = "sts:AssumeRole"
+      }
+    ]
+  })
 }
 
 # Simple ECS deployment (no ALB, no auto-scaling)
@@ -49,8 +62,8 @@ module "ecs" {
   container_port     = var.container_port
   subnet_ids         = module.network.public_subnet_ids  # Use public subnets for direct access
   security_group_ids = [module.network.ecs_security_group_id]
-  execution_role_arn = data.aws_iam_role.lab_role.arn
-  task_role_arn      = data.aws_iam_role.lab_role.arn
+  execution_role_arn = aws_iam_role.ecs_task_role.arn
+  task_role_arn      = aws_iam_role.ecs_task_role.arn
   log_group_name     = module.logging.log_group_name
   ecs_count          = 1  # Single task
   region             = var.aws_region
@@ -65,7 +78,8 @@ module "ecs" {
 }
 
 
-// Build & push the Go app image into ECR
+// (LocalStack) Build image locally only – no push to real ECR here.
+// If you don't need images for LocalStack tests, you can comment this out.
 resource "docker_image" "app" {
   # Use the URL from the ecr module, and tag it "latest"
   name = "${module.ecr.repository_url}:latest"
@@ -75,9 +89,4 @@ resource "docker_image" "app" {
     context = "../src"
     # Dockerfile defaults to "Dockerfile" in that context
   }
-}
-
-resource "docker_registry_image" "app" {
-  # this will push :latest → ECR
-  name = docker_image.app.name
 }

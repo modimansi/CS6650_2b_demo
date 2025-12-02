@@ -1,13 +1,25 @@
-# Use existing LabRole (for AWS Learner Lab / Academy)
-# Cannot create IAM roles in Learner Lab, must use pre-existing LabRole
-data "aws_iam_role" "lab_role" {
-  name = "LabRole"
+# IAM role for Lambda (LocalStack)
+resource "aws_iam_role" "lambda_role" {
+  name = "${var.service_name}-lambda-execution-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          Service = "lambda.amazonaws.com"
+        }
+        Action = "sts:AssumeRole"
+      }
+    ]
+  })
 }
 
 # Lambda function
 resource "aws_lambda_function" "processor" {
   function_name = "${var.service_name}-payment-processor"
-  role          = data.aws_iam_role.lab_role.arn
+  role          = aws_iam_role.lambda_role.arn
   handler       = "bootstrap"
   runtime       = "provided.al2" # Custom runtime for Go
   

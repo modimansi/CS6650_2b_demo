@@ -12,19 +12,34 @@ terraform {
   }
 }
 
-# Configure AWS credentials & region
+# Configure AWS credentials & region (pointed at LocalStack)
 provider "aws" {
-  region     = var.aws_region
-}
+  access_key                  = "test"
+  secret_key                  = "test"
+  region                      = var.aws_region
+  s3_use_path_style           = true
+  skip_credentials_validation = true
+  skip_requesting_account_id  = true
+  skip_metadata_api_check     = true
+  skip_region_validation      = true
 
-# Fetch an ECR auth token so Terraform's Docker provider can log in
-data "aws_ecr_authorization_token" "registry" {}
-
-# Configure Docker provider to authenticate against ECR automatically
-provider "docker" {
-  registry_auth {
-    address  = data.aws_ecr_authorization_token.registry.proxy_endpoint
-    username = data.aws_ecr_authorization_token.registry.user_name
-    password = data.aws_ecr_authorization_token.registry.password
+  endpoints {
+    apigateway     = "http://localhost:4566"
+    cloudwatch     = "http://localhost:4566"
+    cloudwatchlogs = "http://localhost:4566"
+    dynamodb       = "http://localhost:4566"
+    ec2            = "http://localhost:4566"
+    ecr            = "http://localhost:4566"
+    ecs            = "http://localhost:4566"
+    iam            = "http://localhost:4566"
+    lambda         = "http://localhost:4566"
+    logs           = "http://localhost:4566"
+    s3             = "http://localhost:4566"
+    sns            = "http://localhost:4566"
+    sqs            = "http://localhost:4566"
+    sts            = "http://localhost:4566"
   }
 }
+
+# Configure Docker provider (local Docker daemon; no ECR auth needed with LocalStack)
+provider "docker" {}

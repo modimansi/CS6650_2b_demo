@@ -77,6 +77,6 @@ variable "sqs_queue_url" {
 
 variable "worker_count" {
   type        = number
-  default     = 1
+  default     = 20
   description = "Number of concurrent payment processing workers (goroutines)"
 }

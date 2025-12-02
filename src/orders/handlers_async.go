@@ -8,10 +8,32 @@ import (
 	"os"
 
 	"github.com/aws/aws-sdk-go/aws"
+	"github.com/aws/aws-sdk-go/aws/credentials"
 	"github.com/aws/aws-sdk-go/aws/session"
 	"github.com/aws/aws-sdk-go/service/sns"
 	"github.com/gin-gonic/gin"
 )
+
+// newLocalstackSession creates an AWS session that:
+// - Uses static credentials (so it does NOT read ~/.aws/credentials)
+// - Points at LocalStack's edge endpoint (http://localhost:4566 by default)
+func newLocalstackSession() (*session.Session, error) {
+	region := os.Getenv("AWS_REGION")
+	if region == "" {
+		region = "us-west-2"
+	}
+
+	endpoint := os.Getenv("AWS_ENDPOINT_URL")
+	if endpoint == "" {
+		endpoint = "http://localhost:4566"
+	}
+
+	return session.NewSession(&aws.Config{
+		Region:      aws.String(region),
+		Endpoint:    aws.String(endpoint),
+		Credentials: credentials.NewStaticCredentials("test", "test", ""),
+	})
+}
 
 // POST /orders/async - Asynchronous order processing
 func (h *Handlers) CreateOrderAsync(c *gin.Context) {
@@ -35,10 +57,8 @@ func (h *Handlers) CreateOrderAsync(c *gin.Context) {
 		return
 	}
 
-	// Create AWS session
-	sess, err := session.NewSession(&aws.Config{
-		Region: aws.String(os.Getenv("AWS_REGION")),
-	})
+	// Create AWS session (LocalStack, static credentials – ignores ~/.aws/credentials)
+	sess, err := newLocalstackSession()
 	if err != nil {
 		log.Printf("ERROR: Failed to create AWS session: %v\n", err)
 		c.JSON(http.StatusInternalServerError, ErrorResponse{Message: "failed to initialize messaging service"})

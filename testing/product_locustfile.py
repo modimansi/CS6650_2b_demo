@@ -19,7 +19,7 @@ class ProductsUser(FastHttpUser):
     host = "http://44.251.132.143:8080"
 
     # Minimal wait to generate constant pressure
-    wait_time = lambda self: 0.01
+    wait_time = lambda self: 0
 
     @task(5)
     def search_by_name(self):
